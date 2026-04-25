@@ -163,22 +163,28 @@ insertIntoTable() {
     if [[ "$count" -lt 2 ]]; then
         insertTableStructure
     fi
-    read -rp "Enter field names: (press q to exit) " rows
-    while [[ -z "$rows" ]]; do
-        echo "No fields entered"
-        read -rp "Enter field names: " rows
-    done
     while true; do
-        read -rp "Enter field names: (press q to exit) " rows
+        read -rp "Enter field values: (press q to exit) " rows
+        if [[ -z "$rows" ]]; then
+            echo "No fields entered"
+            read -rp "Enter field names: " rows
+        fi
         if [ "$rows" == "q" ]; then
             break
         fi
         existingPKs=$(sed -n '3,$p' "$baseDir/$DB/$tablename" | cut -d',' -f1)
         newPK=$(echo "$rows" | cut -d',' -f1)
+        testPK=$(echo "$existingPKs" | grep -qx "$newPK")
         if echo "$existingPKs" | grep -qx "$newPK"; then
-            echo "Primary key already exists"
-            exit
+            echo "Primary key is duplicated"
+            read -rp "Enter field names: (press q to exit) " rows
         fi
+
+        if [[ -z "$testPK" ]]; then
+            echo "Primary key not inserted"
+            read -rp "Enter field names: (press q to exit) " rows
+        fi
+
         echo "$rows" >>"$baseDir/$DB/$tablename"
     done
 }
